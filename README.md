@@ -4,6 +4,61 @@ Distributed concurrency toolkit for Java + PostgreSQL.
 
 Zero dependencies beyond `org.postgresql:postgresql`. Requires Java 17+.
 
+## Installation
+
+There is no stable release yet. Snapshot builds of `main` are published to the Maven Central snapshot repository on every merge.
+
+### Maven
+
+```xml
+<repositories>
+    <repository>
+        <id>central-portal-snapshots</id>
+        <url>https://central.sonatype.com/repository/maven-snapshots/</url>
+        <releases>
+            <enabled>false</enabled>
+        </releases>
+        <snapshots>
+            <enabled>true</enabled>
+        </snapshots>
+    </repository>
+</repositories>
+
+<dependencies>
+    <dependency>
+        <groupId>com.pivovarit</groupId>
+        <artifactId>fencepost</artifactId>
+        <version>0.0.1-SNAPSHOT</version>
+    </dependency>
+    <dependency>
+        <groupId>org.postgresql</groupId>
+        <artifactId>postgresql</artifactId>
+        <version>42.7.15</version>
+    </dependency>
+</dependencies>
+```
+
+### Gradle
+
+```kotlin
+repositories {
+    mavenCentral()
+    maven {
+        url = uri("https://central.sonatype.com/repository/maven-snapshots/")
+        mavenContent { snapshotsOnly() }
+    }
+}
+
+dependencies {
+    implementation("com.pivovarit:fencepost:0.0.1-SNAPSHOT")
+    implementation("org.postgresql:postgresql:42.7.15")
+}
+```
+
+The PostgreSQL JDBC driver is a `provided` dependency, so you need to add it yourself.
+
+Snapshots change with every merge to `main`. To keep builds reproducible, pin a timestamped version such as `0.0.1-20261113.051741-159`. The list of published builds is in the [snapshot metadata](https://central.sonatype.com/repository/maven-snapshots/com/pivovarit/fencepost/0.0.1-SNAPSHOT/maven-metadata.xml).
+
 ## Features
 
 Fencepost provides three lock strategies, leader election, and a message queue, all backed by PostgreSQL.
