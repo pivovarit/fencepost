@@ -14,6 +14,9 @@ package com.pivovarit.fencepost.election;
  * which thread delivers it. Callbacks must return quickly - they are
  * state-change notifications, not the place to do real work. Real work
  * should run on the user's own thread, gated by {@link #isLeader()}.
+ * If the lease is lost while {@code onElected} is still running,
+ * {@code isLeader()} turns {@code false} right away, but {@code onRevoked}
+ * fires only after {@code onElected} returns.
  *
  * <p>Built on top of the lease lock; reuses the {@code fencepost_locks}
  * table.
