@@ -81,7 +81,7 @@ final class LeaderElectionInstance implements LeaderElection {
 
     @Override
     public boolean isLeader() {
-        return isLeader && !closed;
+        return !revoked.get() && isLeader && !closed;
     }
 
     @Override

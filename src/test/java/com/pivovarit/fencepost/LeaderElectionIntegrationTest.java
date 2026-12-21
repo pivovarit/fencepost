@@ -186,6 +186,54 @@ class LeaderElectionIntegrationTest {
     }
 
     @Test
+    void isLeaderReturnsFalseWhenLeaseIsLostWhileOnElectedIsStillRunning() throws Exception {
+        CountDownLatch aElected = new CountDownLatch(1);
+        CountDownLatch releaseCallback = new CountDownLatch(1);
+        CountDownLatch aRevoked = new CountDownLatch(1);
+
+        try (LeaderElection a = Fencepost.Locks.leaderElection(dataSource, "slow-on-elected", Duration.ofSeconds(2))
+                .withRenewInterval(Duration.ofMillis(200))
+                .withPollInterval(Duration.ofMillis(100))
+                .withInstanceId("a")
+                .onElected(() -> {
+                    aElected.countDown();
+                    try {
+                        releaseCallback.await();
+                    } catch (InterruptedException e) {
+                        Thread.currentThread().interrupt();
+                    }
+                })
+                .onRevoked(aRevoked::countDown)
+                .build();
+             LeaderElection b = Fencepost.Locks.leaderElection(dataSource, "slow-on-elected", Duration.ofSeconds(2))
+                .withRenewInterval(Duration.ofMillis(200))
+                .withPollInterval(Duration.ofMillis(100))
+                .withInstanceId("b")
+                .build()) {
+            try {
+                a.start();
+                assertThat(aElected.await(5, TimeUnit.SECONDS)).isTrue();
+                assertThat(a.isLeader()).isTrue();
+                b.start();
+
+                try (Connection c = dataSource.getConnection(); var st = c.createStatement()) {
+                    st.execute("UPDATE fencepost_locks SET locked_by = NULL, locked_at = NULL, expires_at = NULL WHERE lock_name = 'slow-on-elected'");
+                }
+
+                await().atMost(5, TimeUnit.SECONDS).until(b::isLeader);
+                await().atMost(2, TimeUnit.SECONDS).until(() -> !a.isLeader());
+                assertThat(b.isLeader()).isTrue();
+                assertThat(aRevoked.getCount()).isEqualTo(1);
+
+                releaseCallback.countDown();
+                assertThat(aRevoked.await(5, TimeUnit.SECONDS)).isTrue();
+            } finally {
+                releaseCallback.countDown();
+            }
+        }
+    }
+
+    @Test
     void revokeFiresWhenLeaseExpiresBeforeRenew() throws Exception {
         CountDownLatch elected = new CountDownLatch(1);
         CountDownLatch revoked = new CountDownLatch(1);
